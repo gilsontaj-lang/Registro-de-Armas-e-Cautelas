@@ -1,0 +1,1164 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RDCA - Sistema de Registro de Armas e Cautelas</title>
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js">
+    </script>
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <style>
+        /* ===== RESET ===== */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Roboto, system-ui, sans-serif;
+        }
+        body {
+            background: #f1f5f9;
+            color: #0f172a;
+        }
+
+        /* ===== LOGIN ===== */
+        #loginPage {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            background: #0b2a4a;
+            padding: 20px;
+        }
+        .login-container {
+            background: white;
+            border-radius: 32px;
+            padding: 40px 30px;
+            max-width: 400px;
+            width: 100%;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+        }
+        .login-header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        .login-header i {
+            font-size: 48px;
+            color: #0b2a4a;
+            background: #e8f0fe;
+            padding: 16px;
+            border-radius: 50%;
+        }
+        .login-header h1 {
+            margin-top: 10px;
+            font-size: 24px;
+            color: #0b2a4a;
+        }
+        .login-header p {
+            color: #64748b;
+            font-size: 14px;
+        }
+        .form-group {
+            margin-bottom: 20px;
+        }
+        .form-group label {
+            display: block;
+            font-size: 14px;
+            font-weight: 600;
+            color: #1e293b;
+            margin-bottom: 6px;
+        }
+        .form-group input {
+            width: 100%;
+            padding: 12px 14px;
+            border: 1.5px solid #e2e8f0;
+            border-radius: 14px;
+            font-size: 14px;
+            background: #f8fafc;
+            transition: 0.2s;
+        }
+        .form-group input:focus {
+            outline: none;
+            border-color: #0b2a4a;
+            box-shadow: 0 0 0 3px rgba(11, 42, 74, 0.15);
+            background: white;
+        }
+        .btn-login {
+            width: 100%;
+            padding: 14px;
+            background: linear-gradient(135deg, #0b2a4a, #1e4a7a);
+            color: white;
+            border: none;
+            border-radius: 16px;
+            font-weight: 700;
+            font-size: 16px;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+        .btn-login:hover {
+            transform: scale(1.02);
+            box-shadow: 0 8px 24px rgba(11, 42, 74, 0.3);
+        }
+
+        /* ===== APP LAYOUT ===== */
+        #app {
+            display: none;
+            min-height: 100vh;
+        }
+        .app-container {
+            display: flex;
+            min-height: 100vh;
+        }
+
+        /* SIDEBAR */
+        .sidebar {
+            width: 240px;
+            background: #0b2a4a;
+            color: white;
+            padding: 24px 16px;
+            display: flex;
+            flex-direction: column;
+            position: sticky;
+            top: 0;
+            height: 100vh;
+            overflow-y: auto;
+            flex-shrink: 0;
+        }
+        .sidebar .logo {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 22px;
+            font-weight: 700;
+            padding-bottom: 24px;
+            border-bottom: 1px solid #ffffff20;
+            margin-bottom: 20px;
+        }
+        .sidebar .logo i {
+            font-size: 28px;
+        }
+        .sidebar nav {
+            flex: 1;
+        }
+        .sidebar nav a {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 16px;
+            color: #cbd5e1;
+            text-decoration: none;
+            border-radius: 12px;
+            transition: 0.2s;
+            margin-bottom: 4px;
+            font-weight: 500;
+            cursor: pointer;
+        }
+        .sidebar nav a:hover,
+        .sidebar nav a.active {
+            background: #ffffff18;
+            color: white;
+        }
+        .sidebar nav a i {
+            width: 20px;
+            text-align: center;
+        }
+        .sidebar .logout {
+            margin-top: 20px;
+            border-top: 1px solid #ffffff20;
+            padding-top: 16px;
+        }
+        .sidebar .logout a {
+            color: #cbd5e1;
+            text-decoration: none;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            cursor: pointer;
+        }
+
+        /* MAIN */
+        .main-content {
+            flex: 1;
+            padding: 24px 28px;
+            background: #f1f5f9;
+        }
+        .topbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 24px;
+        }
+        .topbar h2 {
+            font-size: 22px;
+            color: #0f172a;
+        }
+        .user-info {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            font-weight: 500;
+        }
+
+        /* PÁGINAS (divs) */
+        .page {
+            display: none;
+        }
+        .page.active {
+            display: block;
+        }
+
+        /* KPI GRID */
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+        .kpi-card {
+            background: white;
+            border-radius: 16px;
+            padding: 16px 18px;
+            border-left: 5px solid #2d6a9f;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+        }
+        .kpi-card .label {
+            font-size: 12px;
+            text-transform: uppercase;
+            color: #64748b;
+            font-weight: 600;
+        }
+        .kpi-card .value {
+            font-size: 26px;
+            font-weight: 700;
+            margin: 4px 0;
+        }
+        .change {
+            font-size: 13px;
+            font-weight: 500;
+        }
+        .change.positive {
+            color: #16a34a;
+        }
+        .change.negative {
+            color: #dc2626;
+        }
+
+        /* CARDS */
+        .card {
+            background: white;
+            border-radius: 18px;
+            padding: 18px 20px 20px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+        }
+        .card-title {
+            font-size: 15px;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 14px;
+        }
+        .card-title i {
+            color: #0b2a4a;
+        }
+        .row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+        .card-full {
+            grid-column: 1 / -1;
+        }
+        .chart-container {
+            height: 200px;
+            max-height: 220px;
+        }
+        .chart-container.tall {
+            height: 240px;
+            max-height: 260px;
+        }
+
+        /* TABLES */
+        .table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 14px;
+        }
+        .table th {
+            text-align: left;
+            padding: 8px 12px;
+            background: #f8fafc;
+            color: #475569;
+            font-weight: 600;
+        }
+        .table td {
+            padding: 10px 12px;
+            border-bottom: 1px solid #f1f5f9;
+        }
+        .badge {
+            padding: 4px 12px;
+            border-radius: 30px;
+            font-size: 12px;
+            font-weight: 500;
+        }
+        .badge.success {
+            background: #dcfce7;
+            color: #166534;
+        }
+        .badge.info {
+            background: #dbeafe;
+            color: #1e40af;
+        }
+        .badge.warning {
+            background: #fef3c7;
+            color: #92400e;
+        }
+        .badge.danger {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+        .badge.ativo {
+            background: #dcfce7;
+            color: #166534;
+        }
+        .badge.pendente {
+            background: #fef3c7;
+            color: #92400e;
+        }
+        .badge.finalizado {
+            background: #e2e8f0;
+            color: #475569;
+        }
+
+        /* BOTÕES */
+        .btn-primary {
+            background: #0b2a4a;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .btn-primary:hover {
+            background: #1e4a7a;
+        }
+        .btn-secondary {
+            background: #e2e8f0;
+            color: #1e293b;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: 0.2s;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .btn-secondary:hover {
+            background: #cbd5e1;
+        }
+        .btn-success {
+            background: #16a34a;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 12px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        .action-buttons button {
+            background: none;
+            border: none;
+            cursor: pointer;
+            font-size: 14px;
+            color: #64748b;
+            margin: 0 4px;
+        }
+        .action-buttons button:hover {
+            color: #0b2a4a;
+        }
+
+        /* FILTROS */
+        .filters {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+            margin-bottom: 20px;
+        }
+        .filters input,
+        .filters select {
+            padding: 10px 14px;
+            border-radius: 12px;
+            border: 1px solid #e2e8f0;
+            background: white;
+            flex: 1;
+            min-width: 150px;
+        }
+
+        /* ESTOQUE - CARDS MINI */
+        .mini-metrics {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+            gap: 12px;
+            margin-top: 12px;
+        }
+        .mini-metric {
+            background: #f8fafc;
+            padding: 12px;
+            border-radius: 14px;
+            text-align: center;
+        }
+        .mini-metric .num {
+            font-size: 20px;
+            font-weight: 700;
+        }
+        .mini-metric .desc {
+            font-size: 12px;
+            color: #475569;
+            font-weight: 500;
+        }
+
+        /* PERFIL */
+        .profile-card {
+            display: flex;
+            gap: 24px;
+            align-items: center;
+            background: #f8fafc;
+            border-radius: 18px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+        .profile-card .avatar {
+            font-size: 64px;
+            color: #0b2a4a;
+        }
+        .profile-card .info h3 {
+            font-size: 20px;
+        }
+        .profile-card .info p {
+            color: #64748b;
+        }
+
+        /* MOBILE - cards grandes */
+        .mobile-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+        }
+        .mobile-grid .mobile-card {
+            background: white;
+            border-radius: 16px;
+            padding: 20px;
+            text-align: center;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+        }
+        .mobile-grid .mobile-card i {
+            font-size: 32px;
+            color: #0b2a4a;
+            margin-bottom: 8px;
+        }
+        .mobile-grid .mobile-card .num {
+            font-size: 28px;
+            font-weight: 700;
+        }
+
+        /* CENTRO DE COMANDO - mapa mock */
+        .map-mock {
+            background: #e2e8f0;
+            border-radius: 16px;
+            height: 300px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #475569;
+            font-weight: 500;
+            background-image: radial-gradient(circle at 20% 30%, #cbd5e1 1px, transparent 1px);
+            background-size: 30px 30px;
+        }
+
+        /* TOAST */
+        .toast {
+            position: fixed;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%) translateY(100px);
+            background: #0b2a4a;
+            color: white;
+            padding: 14px 28px;
+            border-radius: 60px;
+            opacity: 0;
+            transition: 0.4s ease;
+            z-index: 999;
+            font-size: 14px;
+            pointer-events: none;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .toast.show {
+            opacity: 1;
+            transform: translateX(-50%) translateY(0);
+        }
+        .toast i {
+            color: #4ade80;
+        }
+
+        /* RESPONSIVE */
+        @media (max-width: 900px) {
+            .sidebar {
+                width: 200px;
+                padding: 16px;
+            }
+            .sidebar .logo {
+                font-size: 18px;
+            }
+            .sidebar nav a {
+                font-size: 13px;
+                padding: 10px 12px;
+            }
+            .row {
+                grid-template-columns: 1fr;
+            }
+            .main-content {
+                padding: 16px;
+            }
+            .mobile-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+        @media (max-width: 600px) {
+            .sidebar {
+                display: none;
+            }
+            .main-content {
+                padding: 12px;
+            }
+            .kpi-grid {
+                grid-template-columns: 1fr 1fr;
+            }
+            .profile-card {
+                flex-direction: column;
+                text-align: center;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- ===== TOAST ===== -->
+    <div id="toast" class="toast">
+        <i class="fas fa-check-circle"></i>
+        <span id="toastMsg">Operação realizada com sucesso!</span>
+    </div>
+
+    <!-- ===== LOGIN PAGE ===== -->
+    <div id="loginPage">
+        <div class="login-container">
+            <div class="login-header">
+                <i class="fas fa-shield-halved"></i>
+                <h1>RDCA</h1>
+                <p>Registro de Armas e Cautelas</p>
+                <p style="font-size:12px; color:#94a3b8;">Polícia Penal - Goiás</p>
+            </div>
+            <form id="loginForm">
+                <div class="form-group">
+                    <label for="username">Usuário</label>
+                    <input type="text" id="username" placeholder="Digite seu usuário" value="admin">
+                </div>
+                <div class="form-group">
+                    <label for="password">Senha</label>
+                    <input type="password" id="password" placeholder="Digite sua senha" value="123456">
+                </div>
+                <button type="submit" class="btn-login">
+                    <i class="fas fa-arrow-right-to-bracket"></i> Entrar
+                </button>
+            </form>
+            <div style="margin-top:16px; text-align:center; font-size:13px; color:#94a3b8;">
+                <i class="fas fa-info-circle"></i> Use admin / 123456
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== APP ===== -->
+    <div id="app">
+        <div class="app-container">
+
+            <!-- SIDEBAR -->
+            <aside class="sidebar">
+                <div class="logo">
+                    <i class="fas fa-shield-halved"></i>
+                    <span>RDCA</span>
+                </div>
+                <nav>
+                    <a class="nav-link active" data-page="dashboard"><i class="fas fa-chart-pie"></i> Dashboard</a>
+                    <a class="nav-link" data-page="cautela"><i class="fas fa-handshake"></i> Cautelas</a>
+                    <a class="nav-link" data-page="armamentos"><i class="fas fa-gun"></i> Armamentos</a>
+                    <a class="nav-link" data-page="estoque"><i class="fas fa-boxes"></i> Estoque</a>
+                    <a class="nav-link" data-page="historico"><i class="fas fa-clock-rotate-left"></i> Histórico</a>
+                    <a class="nav-link" data-page="relatorios"><i class="fas fa-file-lines"></i> Relatórios</a>
+                    <a class="nav-link" data-page="centro-comando"><i class="fas fa-satellite-dish"></i> Centro de Comando</a>
+                    <a class="nav-link" data-page="mobile"><i class="fas fa-mobile-screen-button"></i> Mobile</a>
+                    <a class="nav-link" data-page="perfil"><i class="fas fa-user"></i> Perfil</a>
+                </nav>
+                <div class="logout">
+                    <a id="logoutBtn"><i class="fas fa-sign-out-alt"></i> Sair</a>
+                </div>
+            </aside>
+
+            <!-- MAIN CONTENT -->
+            <main class="main-content">
+
+                <!-- ==================== DASHBOARD ==================== -->
+                <div id="page-dashboard" class="page active">
+                    <header class="topbar">
+                        <h2><i class="fas fa-chart-line"></i> Painel de Controle</h2>
+                        <div class="user-info">
+                            <span>Bem-vindo, Admin</span>
+                            <i class="fas fa-user-circle" style="font-size:28px; color:#0b2a4a;"></i>
+                        </div>
+                    </header>
+
+                    <div class="kpi-grid">
+                        <div class="kpi-card"><div class="label">Total de Armas</div><div class="value">1.247</div><div class="change positive"><i class="fas fa-arrow-up"></i> +12</div></div>
+                        <div class="kpi-card"><div class="label">Cautelas Ativas</div><div class="value">843</div><div class="change positive"><i class="fas fa-arrow-up"></i> +5%</div></div>
+                        <div class="kpi-card"><div class="label">Armas em Estoque</div><div class="value">404</div><div class="change negative"><i class="fas fa-arrow-down"></i> -2%</div></div>
+                        <div class="kpi-card"><div class="label">Ocorrências (30d)</div><div class="value">28</div><div class="change positive"><i class="fas fa-arrow-down"></i> -8%</div></div>
+                    </div>
+
+                    <div class="row">
+                        <div class="card">
+                            <div class="card-title"><i class="fas fa-chart-bar"></i> Armas por Unidade</div>
+                            <div class="chart-container"><canvas id="chartUnidades"></canvas></div>
+                        </div>
+                        <div class="card">
+                            <div class="card-title"><i class="fas fa-chart-pie"></i> Status das Cautelas</div>
+                            <div class="chart-container"><canvas id="chartCautelas"></canvas></div>
+                        </div>
+                    </div>
+
+                    <div class="card card-full">
+                        <div class="card-title"><i class="fas fa-clock"></i> Últimas Movimentações</div>
+                        <table class="table">
+                            <thead><tr><th>Data</th><th>Arma</th><th>Servidor</th><th>Ação</th><th>Status</th></tr></thead>
+                            <tbody>
+                                <tr><td>27/03/2026</td><td>Pistola G19</td><td>João Silva</td><td>Cautela</td><td><span class="badge success">Ativo</span></td></tr>
+                                <tr><td>26/03/2026</td><td>Fuzil M4</td><td>Maria Souza</td><td>Devolução</td><td><span class="badge info">Finalizado</span></td></tr>
+                                <tr><td>25/03/2026</td><td>Revólver .38</td><td>Carlos Lima</td><td>Cautela</td><td><span class="badge warning">Pendente</span></td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- ==================== CAUTELAS ==================== -->
+                <div id="page-cautela" class="page">
+                    <header class="topbar">
+                        <h2><i class="fas fa-handshake"></i> Cautelas</h2>
+                        <button class="btn-primary" onclick="showToast('Nova cautela registrada (mock)')"><i class="fas fa-plus"></i> Nova Cautela</button>
+                    </header>
+
+                    <div class="filters">
+                        <input type="text" placeholder="Buscar servidor ou arma..." id="cautelaSearch" oninput="filterCautelas()">
+                        <select id="cautelaStatusFilter" onchange="filterCautelas()">
+                            <option value="todos">Status: Todos</option>
+                            <option value="Ativo">Ativo</option>
+                            <option value="Pendente">Pendente</option>
+                            <option value="Finalizado">Finalizado</option>
+                        </select>
+                        <button class="btn-primary" onclick="filterCautelas()"><i class="fas fa-search"></i> Filtrar</button>
+                    </div>
+
+                    <div class="card card-full">
+                        <table class="table" id="cautelaTable">
+                            <thead><tr><th>ID</th><th>Servidor</th><th>Arma</th><th>Data Cautela</th><th>Previsão Devolução</th><th>Status</th><th>Ações</th></tr></thead>
+                            <tbody id="cautelaBody">
+                                <!-- gerado via JS -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- ==================== ARMAMENTOS ==================== -->
+                <div id="page-armamentos" class="page">
+                    <header class="topbar">
+                        <h2><i class="fas fa-gun"></i> Armamentos</h2>
+                        <button class="btn-primary" onclick="showToast('Novo armamento cadastrado (mock)')"><i class="fas fa-plus"></i> Novo Armamento</button>
+                    </header>
+
+                    <div class="filters">
+                        <input type="text" placeholder="Buscar por modelo ou número..." id="armaSearch" oninput="filterArmas()">
+                        <select id="armaUnidadeFilter" onchange="filterArmas()">
+                            <option value="todas">Todas as Unidades</option>
+                            <option value="CP Aparecida">CP Aparecida</option>
+                            <option value="CP Anápolis">CP Anápolis</option>
+                            <option value="CP Goiânia">CP Goiânia</option>
+                            <option value="CP Rio Verde">CP Rio Verde</option>
+                            <option value="CP Itumbiara">CP Itumbiara</option>
+                        </select>
+                        <button class="btn-primary" onclick="filterArmas()"><i class="fas fa-search"></i> Filtrar</button>
+                    </div>
+
+                    <div class="card card-full">
+                        <table class="table" id="armaTable">
+                            <thead><tr><th>Nº Série</th><th>Modelo</th><th>Calibre</th><th>Unidade</th><th>Status</th><th>Ações</th></tr></thead>
+                            <tbody id="armaBody">
+                                <!-- gerado via JS -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- ==================== ESTOQUE ==================== -->
+                <div id="page-estoque" class="page">
+                    <header class="topbar">
+                        <h2><i class="fas fa-boxes"></i> Estoque de Armamentos</h2>
+                        <button class="btn-primary" onclick="showToast('Entrada registrada (mock)')"><i class="fas fa-arrow-down"></i> Entrada</button>
+                        <button class="btn-secondary" onclick="showToast('Saída registrada (mock)')"><i class="fas fa-arrow-up"></i> Saída</button>
+                    </header>
+
+                    <div class="kpi-grid">
+                        <div class="kpi-card"><div class="label">Total em Estoque</div><div class="value">404</div><div class="change positive"><i class="fas fa-arrow-up"></i> +8</div></div>
+                        <div class="kpi-card"><div class="label">Entradas (mês)</div><div class="value">23</div><div class="change positive"><i class="fas fa-arrow-up"></i> +15%</div></div>
+                        <div class="kpi-card"><div class="label">Saídas (mês)</div><div class="value">19</div><div class="change negative"><i class="fas fa-arrow-down"></i> -3%</div></div>
+                        <div class="kpi-card"><div class="label">Alertas de Estoque</div><div class="value">3</div><div class="change negative"><i class="fas fa-arrow-up"></i> +1</div></div>
+                    </div>
+
+                    <div class="row">
+                        <div class="card">
+                            <div class="card-title"><i class="fas fa-chart-line"></i> Movimentação (últimos 30 dias)</div>
+                            <div class="chart-container"><canvas id="chartEstoque"></canvas></div>
+                        </div>
+                        <div class="card">
+                            <div class="card-title"><i class="fas fa-list"></i> Itens com Estoque Crítico</div>
+                            <ul style="list-style:none; padding:0;">
+                                <li style="display:flex; justify-content:space-between; padding:8px 0; border-bottom:1px solid #f1f5f9;"><span>Pistola G19</span><span class="badge danger">5 unidades</span></li>
+                                <li style="display:flex; justify-content:space-between; padding:8px 0; border-bottom:1px solid #f1f5f9;"><span>Fuzil M4</span><span class="badge danger">3 unidades</span></li>
+                                <li style="display:flex; justify-content:space-between; padding:8px 0;"><span>Revólver .38</span><span class="badge danger">2 unidades</span></li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ==================== HISTÓRICO ==================== -->
+                <div id="page-historico" class="page">
+                    <header class="topbar">
+                        <h2><i class="fas fa-clock-rotate-left"></i> Histórico de Movimentações</h2>
+                        <button class="btn-secondary" onclick="showToast('Histórico exportado (mock)')"><i class="fas fa-file-export"></i> Exportar</button>
+                    </header>
+
+                    <div class="filters">
+                        <input type="text" placeholder="Buscar por arma, servidor..." id="historicoSearch" oninput="filterHistorico()">
+                        <select id="historicoTipoFilter" onchange="filterHistorico()">
+                            <option value="todos">Todos os Tipos</option>
+                            <option value="Cautela">Cautela</option>
+                            <option value="Devolução">Devolução</option>
+                            <option value="Transferência">Transferência</option>
+                        </select>
+                        <button class="btn-primary" onclick="filterHistorico()"><i class="fas fa-search"></i> Filtrar</button>
+                    </div>
+
+                    <div class="card card-full">
+                        <table class="table" id="historicoTable">
+                            <thead><tr><th>Data</th><th>Arma</th><th>Servidor</th><th>Tipo</th><th>Unidade</th></tr></thead>
+                            <tbody id="historicoBody">
+                                <!-- gerado via JS -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- ==================== RELATÓRIOS ==================== -->
+                <div id="page-relatorios" class="page">
+                    <header class="topbar">
+                        <h2><i class="fas fa-file-lines"></i> Relatórios Gerenciais</h2>
+                    </header>
+
+                    <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(200px,1fr)); gap:16px; margin-bottom:20px;">
+                        <div class="card" style="text-align:center; cursor:pointer;" onclick="showToast('Relatório de Cautelas gerado (mock)')">
+                            <i class="fas fa-handshake" style="font-size:32px; color:#0b2a4a;"></i>
+                            <h4>Relatório de Cautelas</h4>
+                            <p style="font-size:13px; color:#64748b;">Exportar em PDF</p>
+                        </div>
+                        <div class="card" style="text-align:center; cursor:pointer;" onclick="showToast('Relatório de Estoque gerado (mock)')">
+                            <i class="fas fa-boxes" style="font-size:32px; color:#0b2a4a;"></i>
+                            <h4>Relatório de Estoque</h4>
+                            <p style="font-size:13px; color:#64748b;">Exportar em Excel</p>
+                        </div>
+                        <div class="card" style="text-align:center; cursor:pointer;" onclick="showToast('Relatório de Armamentos gerado (mock)')">
+                            <i class="fas fa-gun" style="font-size:32px; color:#0b2a4a;"></i>
+                            <h4>Inventário de Armas</h4>
+                            <p style="font-size:13px; color:#64748b;">Exportar em PDF</p>
+                        </div>
+                        <div class="card" style="text-align:center; cursor:pointer;" onclick="showToast('Dashboard executivo gerado (mock)')">
+                            <i class="fas fa-chart-pie" style="font-size:32px; color:#0b2a4a;"></i>
+                            <h4>Dashboard Executivo</h4>
+                            <p style="font-size:13px; color:#64748b;">Visualizar em tela</p>
+                        </div>
+                    </div>
+
+                    <div class="card card-full">
+                        <div class="card-title"><i class="fas fa-chart-bar"></i> Indicadores Gerenciais</div>
+                        <div class="mini-metrics">
+                            <div class="mini-metric"><div class="num">92%</div><div class="desc">Taxa de Conformidade</div></div>
+                            <div class="mini-metric"><div class="num">84%</div><div class="desc">Armas com Manutenção em Dia</div></div>
+                            <div class="mini-metric"><div class="num">97%</div><div class="desc">Registro Digital de Cautelas</div></div>
+                            <div class="mini-metric"><div class="num">88%</div><div class="desc">Satisfação dos Servidores</div></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ==================== CENTRO DE COMANDO ==================== -->
+                <div id="page-centro-comando" class="page">
+                    <header class="topbar">
+                        <h2><i class="fas fa-satellite-dish"></i> Centro de Comando</h2>
+                    </header>
+
+                    <div class="row">
+                        <div class="card">
+                            <div class="card-title"><i class="fas fa-map-location-dot"></i> Mapa de Unidades</div>
+                            <div class="map-mock">
+                                <div style="text-align:center;">
+                                    <i class="fas fa-map" style="font-size:48px; color:#94a3b8;"></i>
+                                    <p>Mapa interativo (mock)</p>
+                                    <p style="font-size:12px;">Unidades: Aparecida, Anápolis, Goiânia, Rio Verde, Itumbiara</p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="card">
+                            <div class="card-title"><i class="fas fa-gauge-high"></i> Indicadores Estratégicos</div>
+                            <ul style="list-style:none; padding:0;">
+                                <li style="display:flex; justify-content:space-between; padding:10px 0; border-bottom:1px solid #f1f5f9;"><span>Efetivo Total</span><strong>1.248 servidores</strong></li>
+                                <li style="display:flex; justify-content:space-between; padding:10px 0; border-bottom:1px solid #f1f5f9;"><span>Armas por Servidor</span><strong>0,89</strong></li>
+                                <li style="display:flex; justify-content:space-between; padding:10px 0; border-bottom:1px solid #f1f5f9;"><span>Taxa de Ocupação</span><strong>104%</strong></li>
+                                <li style="display:flex; justify-content:space-between; padding:10px 0;"><span>Incidentes no Mês</span><strong>12</strong></li>
+                            </ul>
+                        </div>
+                    </div>
+                    <div class="card card-full">
+                        <div class="card-title"><i class="fas fa-chart-line"></i> Evolução de Cautelas (últimos 6 meses)</div>
+                        <div class="chart-container"><canvas id="chartComando"></canvas></div>
+                    </div>
+                </div>
+
+                <!-- ==================== MOBILE ==================== -->
+                <div id="page-mobile" class="page">
+                    <header class="topbar">
+                        <h2><i class="fas fa-mobile-screen-button"></i> Versão Mobile</h2>
+                        <span class="badge info">Otimizado para celular</span>
+                    </header>
+
+                    <div class="mobile-grid">
+                        <div class="mobile-card"><i class="fas fa-gun"></i><div class="num">1.247</div><div>Armas</div></div>
+                        <div class="mobile-card"><i class="fas fa-handshake"></i><div class="num">843</div><div>Cautelas Ativas</div></div>
+                        <div class="mobile-card"><i class="fas fa-boxes"></i><div class="num">404</div><div>Em Estoque</div></div>
+                        <div class="mobile-card"><i class="fas fa-triangle-exclamation"></i><div class="num">3</div><div>Alertas</div></div>
+                    </div>
+
+                    <div class="card card-full" style="margin-top:16px;">
+                        <div class="card-title"><i class="fas fa-list"></i> Últimas Cautelas</div>
+                        <ul style="list-style:none; padding:0;">
+                            <li style="display:flex; justify-content:space-between; padding:10px 0; border-bottom:1px solid #f1f5f9;"><span>João Silva - G19</span><span class="badge success">Ativo</span></li>
+                            <li style="display:flex; justify-content:space-between; padding:10px 0; border-bottom:1px solid #f1f5f9;"><span>Maria Souza - M4</span><span class="badge warning">Pendente</span></li>
+                            <li style="display:flex; justify-content:space-between; padding:10px 0;"><span>Carlos Lima - .38</span><span class="badge info">Finalizado</span></li>
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- ==================== PERFIL ==================== -->
+                <div id="page-perfil" class="page">
+                    <header class="topbar">
+                        <h2><i class="fas fa-user"></i> Perfil do Usuário</h2>
+                        <button class="btn-secondary" onclick="showToast('Perfil atualizado (mock)')"><i class="fas fa-save"></i> Salvar Alterações</button>
+                    </header>
+
+                    <div class="profile-card">
+                        <div class="avatar"><i class="fas fa-user-circle"></i></div>
+                        <div class="info">
+                            <h3>Administrador</h3>
+                            <p>admin@rdca.goias.gov.br</p>
+                            <p><span class="badge success">Ativo</span> <span class="badge info">Administrador</span></p>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="card">
+                            <div class="card-title"><i class="fas fa-id-card"></i> Dados Pessoais</div>
+                            <p><strong>Nome:</strong> Administrador do Sistema</p>
+                            <p><strong>Matrícula:</strong> 001234</p>
+                            <p><strong>Unidade:</strong> Diretoria Geral</p>
+                            <p><strong>Cargo:</strong> Gestor de TI</p>
+                        </div>
+                        <div class="card">
+                            <div class="card-title"><i class="fas fa-lock"></i> Permissões</div>
+                            <ul style="list-style:none; padding:0;">
+                                <li><i class="fas fa-check-circle" style="color:#16a34a;"></i> Cadastro de Armas</li>
+                                <li><i class="fas fa-check-circle" style="color:#16a34a;"></i> Gestão de Cautelas</li>
+                                <li><i class="fas fa-check-circle" style="color:#16a34a;"></i> Relatórios Gerenciais</li>
+                                <li><i class="fas fa-check-circle" style="color:#16a34a;"></i> Configurações</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+
+            </main>
+        </div>
+    </div>
+
+    <script>
+        // ============================================================
+        //  DADOS MOCK
+        // ============================================================
+        const cautelasMock = [
+            { id: '#001', servidor: 'João Silva', arma: 'Pistola G19', data: '20/03/2026', previsao: '10/04/2026',
+                status: 'Ativo' },
+            { id: '#002', servidor: 'Maria Souza', arma: 'Fuzil M4', data: '15/03/2026', previsao: '05/04/2026',
+                status: 'Pendente' },
+            { id: '#003', servidor: 'Carlos Lima', arma: 'Revólver .38', data: '10/03/2026', previsao: '30/03/2026',
+                status: 'Finalizado' },
+            { id: '#004', servidor: 'Ana Paula', arma: 'Pistola G19', data: '25/03/2026', previsao: '15/04/2026',
+                status: 'Ativo' },
+            { id: '#005', servidor: 'Roberto Santos', arma: 'Fuzil M4', data: '18/03/2026', previsao: '08/04/2026',
+                status: 'Pendente' },
+        ];
+
+        const armasMock = [
+            { serie: 'BR-001', modelo: 'Pistola G19', calibre: '9mm', unidade: 'CP Aparecida', status: 'Disponível' },
+            { serie: 'BR-002', modelo: 'Fuzil M4', calibre: '5.56mm', unidade: 'CP Anápolis', status: 'Cautelado' },
+            { serie: 'BR-003', modelo: 'Revólver .38', calibre: '.38', unidade: 'CP Goiânia', status: 'Disponível' },
+            { serie: 'BR-004', modelo: 'Pistola G19', calibre: '9mm', unidade: 'CP Rio Verde', status: 'Manutenção' },
+            { serie: 'BR-005', modelo: 'Fuzil M4', calibre: '5.56mm', unidade: 'CP Itumbiara', status: 'Disponível' },
+            { serie: 'BR-006', modelo: 'Pistola G19', calibre: '9mm', unidade: 'CP Aparecida', status: 'Cautelado' },
+        ];
+
+        const historicoMock = [
+            { data: '27/03/2026', arma: 'Pistola G19', servidor: 'João Silva', tipo: 'Cautela', unidade: 'CP Aparecida' },
+            { data: '26/03/2026', arma: 'Fuzil M4', servidor: 'Maria Souza', tipo: 'Devolução', unidade: 'CP Anápolis' },
+            { data: '25/03/2026', arma: 'Revólver .38', servidor: 'Carlos Lima', tipo: 'Cautela', unidade: 'CP Goiânia' },
+            { data: '24/03/2026', arma: 'Pistola G19', servidor: 'Ana Paula', tipo: 'Transferência', unidade: 'CP Rio Verde' },
+            { data: '23/03/2026', arma: 'Fuzil M4', servidor: 'Roberto Santos', tipo: 'Cautela', unidade: 'CP Itumbiara' },
+            { data: '22/03/2026', arma: 'Pistola G19', servidor: 'João Silva', tipo: 'Devolução', unidade: 'CP Aparecida' },
+        ];
+
+        // ============================================================
+        //  FUNÇÕES DE RENDERIZAÇÃO
+        // ============================================================
+        function renderCautelas(filter = 'todos', search = '') {
+            const tbody = document.getElementById('cautelaBody');
+            let list = cautelasMock;
+            if (filter !== 'todos') list = list.filter(c => c.status === filter);
+            if (search) {
+                const s = search.toLowerCase();
+                list = list.filter(c => c.servidor.toLowerCase().includes(s) || c.arma.toLowerCase().includes(s));
+            }
+            tbody.innerHTML = list.map(c => `
+                    <tr>
+                        <td>${c.id}</td>
+                        <td>${c.servidor}</td>
+                        <td>${c.arma}</td>
+                        <td>${c.data}</td>
+                        <td>${c.previsao}</td>
+                        <td><span class="badge ${c.status === 'Ativo' ? 'ativo' : c.status === 'Pendente' ? 'pendente' : 'finalizado'}">${c.status}</span></td>
+                        <td class="action-buttons">
+                            <button onclick="showToast('Editar cautela ${c.id} (mock)')"><i class="fas fa-edit"></i></button>
+                            <button onclick="showToast('Cautela ${c.id} removida (mock)')"><i class="fas fa-trash"></i></button>
+                        </td>
+                    </tr>
+                `).join('');
+        }
+
+        function renderArmas(filter = 'todas', search = '') {
+            const tbody = document.getElementById('armaBody');
+            let list = armasMock;
+            if (filter !== 'todas') list = list.filter(a => a.unidade === filter);
+            if (search) {
+                const s = search.toLowerCase();
+                list = list.filter(a => a.modelo.toLowerCase().includes(s) || a.serie.toLowerCase().includes(s));
+            }
+            tbody.innerHTML = list.map(a => `
+                    <tr>
+                        <td>${a.serie}</td>
+                        <td>${a.modelo}</td>
+                        <td>${a.calibre}</td>
+                        <td>${a.unidade}</td>
+                        <td><span class="badge ${a.status === 'Disponível' ? 'success' : a.status === 'Cautelado' ? 'warning' : 'danger'}">${a.status}</span></td>
+                        <td class="action-buttons">
+                            <button onclick="showToast('Editar arma ${a.serie} (mock)')"><i class="fas fa-edit"></i></button>
+                            <button onclick="showToast('Arma ${a.serie} removida (mock)')"><i class="fas fa-trash"></i></button>
+                        </td>
+                    </tr>
+                `).join('');
+        }
+
+        function renderHistorico(filter = 'todos', search = '') {
+            const tbody = document.getElementById('historicoBody');
+            let list = historicoMock;
+            if (filter !== 'todos') list = list.filter(h => h.tipo === filter);
+            if (search) {
+                const s = search.toLowerCase();
+                list = list.filter(h => h.arma.toLowerCase().includes(s) || h.servidor.toLowerCase().includes(s));
+            }
+            tbody.innerHTML = list.map(h => `
+                    <tr>
+                        <td>${h.data}</td>
+                        <td>${h.arma}</td>
+                        <td>${h.servidor}</td>
+                        <td><span class="badge ${h.tipo === 'Cautela' ? 'warning' : h.tipo === 'Devolução' ? 'info' : 'success'}">${h.tipo}</span></td>
+                        <td>${h.unidade}</td>
+                    </tr>
+                `).join('');
+        }
+
+        // ============================================================
+        //  FILTROS
+        // ============================================================
+        function filterCautelas() {
+            const filter = document.getElementById('cautelaStatusFilter').value;
+            const search = document.getElementById('cautelaSearch').value;
+            renderCautelas(filter, search);
+        }
+
+        function filterArmas() {
+            const filter = document.getElementById('armaUnidadeFilter').value;
+            const search = document.getElementById('armaSearch').value;
+            renderArmas(filter, search);
+        }
+
+        function filterHistorico() {
+            const filter = document.getElementById('historicoTipoFilter').value;
+            const search = document.getElementById('historicoSearch').value;
+            renderHistorico(filter, search);
+        }
+
+        // ============================================================
+        //  TOAST
+        // ============================================================
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            const toastMsg = document.getElementById('toastMsg');
+            toastMsg.textContent = msg;
+            toast.classList.add('show');
+            clearTimeout(toast._timeout);
+            toast._timeout = setTimeout(() => toast.classList.remove('show'), 3000);
+        }
+
+        // ============================================================
+        //  NAVEGAÇÃO
+        // ============================================================
+        document.querySelectorAll('.nav-link').forEach(link => {
+            link.addEventListener('click', function(e) {
+                e.preventDefault();
+                const page = this.dataset.page;
+                // Ativa link
+                document.querySelectorAll('.nav-link').forEach(l => l.classList.remove('active'));
+                this.classList.add('active');
+                // Mostra página
+                document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+                document.getElementById('page-' + page).classList.add('active');
+            });
+        });
+
+        // Logout
+        document.getElementById('logoutBtn').addEventListener('click', function(e) {
+            e.preventDefault();
+            document.getElementById('app').style.display = 'none';
+            document.getElementById('loginPage').style.display = 'flex';
+            showToast('Logout realizado com sucesso!');
+        });
+
+        // ============================================================
+        //  LOGIN
+        // ============================================================
+        document.getElementById('loginForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const user = document.getElementById('username').value;
+            const pass = document.getElementById('password').value;
+            if (user === 'admin' && pass === '123456') {
+                showToast('Login realizado! Redirecionando...');
+                setTimeout(() => {
+                    document.getElementById('loginPage').style.display = 'none';
+                    document.getElementById('app').style.display = 'block';
+                    // Inicializa dados
+                    renderCautelas();
+                    renderArmas();
+                    renderHistorico();
+                    initCharts();
+                }, 800);
+            } else {
+                showToast('Usuário ou senha inválidos!');
+            }
+        });
+
+        // ============================================================
+        //  GRÁFICOS (Chart.js)
+        // ============================================================
+        function initCharts() {
+            // Dashboard - Armas por Unidade
+            const ctx1 = document.getElementById('chartUnidades').getContext('2d');
+            new Chart(ctx1, {
+                type: 'bar',
+                data: {
+                    labels: ['CP Aparecida', 'CP Anápolis', 'CP Goiânia', 'CP Rio Verde', 'CP Itumbiara'],
+                    datasets: [{ label: 'Quantidade', data: [320, 280, 410, 150, 87], backgroundColor: ['#2d6a9f',
+                            '#3b82f6', '#60a5fa', '#93c5fd', '#2d6a9f'
+                        ], borderRadius: 6 }]
+                },
+                options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
+            });
+
+            // Dashboard - Status Cautelas
+            const ctx2 = document.getElementById('chartCautelas').getContext('2d');
+            new Chart(ctx2, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Ativas', 'Pendentes', 'Finalizadas'],
+                    datasets: [{ data: [843, 120, 284], backgroundColor: ['#16a34a', '#f59e0b', '#94a3b8'],
+                        borderWidth: 0 }]
+                },
+                options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } },
+                    cutout: '60%' }
+            });
+
+            // Estoque - Movimentação
+            const ctx3 = document.getElementById('chartEstoque').getContext('2d');
+            new Chart(ctx3, {
+                type: 'line',
+                data: {
+                    labels: ['01/03', '05/03', '10/03', '15/03', '20/03', '25/03', '30/03'],
+                    datasets: [{ label: 'Entradas', data: [5, 8, 3, 10, 4, 7, 6], borderColor: '#16a34a',
+                            fill: false }, { label: 'Saídas', data: [3, 6, 4, 8, 5, 6, 4],
+                            borderColor: '#dc2626', fill: false }]
+                },
+                options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'top' } } }
+            });
+
+            // Centro de Comando - Evolução
+            const ctx4 = document.getElementById('chartComando').getContext('2d');
+            new Chart(ctx4, {
+                type: 'line',
+                data: {
+                    labels: ['Out/25', 'Nov/25', 'Dez/25', 'Jan/26', 'Fev/26', 'Mar/26'],
+                    datasets: [{ label: 'Cautelas Ativas', data: [720, 780, 810, 830, 850, 843],
+                        borderColor: '#0b2a4a', fill: true, backgroundColor: 'rgba(11,42,74,0.08)' }]
+                },
+                options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } } }
+            });
+        }
+
+        // ============================================================
+        //  INICIALIZAÇÃO (já logado automaticamente para testes)
+        // ============================================================
+        // Se quiser pular login, descomente abaixo:
+        // document.getElementById('loginPage').style.display = 'none';
+        // document.getElementById('app').style.display = 'block';
+        // renderCautelas(); renderArmas(); renderHistorico(); initCharts();
+    </script>
+
+</body>
+</html>
